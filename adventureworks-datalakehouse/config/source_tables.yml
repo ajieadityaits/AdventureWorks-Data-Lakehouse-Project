@@ -1,0 +1,75 @@
+# Adjust these SQL queries to match your AdventureWorks PostgreSQL schema in DBeaver.
+# Keep aliases stable because the downstream Gold layer expects these column names.
+
+postgres_sources:
+  online_sales:
+    description: Online retail sales from AdventureWorks OLTP.
+    mode: full
+    watermark_column: modified_date
+    query: |
+      SELECT
+        CONCAT(h.salesorderid::text, '-', d.salesorderdetailid::text) AS sales_id,
+        h.salesorderid AS sales_order_id,
+        d.salesorderdetailid AS sales_order_detail_id,
+        h.orderdate AS order_date,
+        h.modifieddate AS modified_date,
+        d.productid AS product_id,
+        p.name AS product_name,
+        h.customerid AS customer_id,
+        COALESCE(CONCAT(pp.firstname, ' ', pp.lastname), h.customerid::text) AS customer_name,
+        d.orderqty AS order_qty,
+        d.unitprice AS unit_price,
+        d.unitpricediscount AS unit_price_discount,
+        (d.orderqty * d.unitprice * (1 - d.unitpricediscount)) AS line_total,
+        'Online Retail' AS sales_channel
+      FROM sales.salesorderheader h
+      JOIN sales.salesorderdetail d ON h.salesorderid = d.salesorderid
+      LEFT JOIN production.product p ON d.productid = p.productid
+      LEFT JOIN sales.customer c ON h.customerid = c.customerid
+      LEFT JOIN person.person pp ON c.personid = pp.businessentityid
+      WHERE h.onlineorderflag = TRUE
+
+  offline_sales:
+    description: Store/offline sales from AdventureWorks OLTP orders handled by salesperson.
+    mode: full
+    watermark_column: modified_date
+    query: |
+      SELECT
+        CONCAT(h.salesorderid::text, '-', d.salesorderdetailid::text) AS sales_id,
+        h.salesorderid AS sales_order_id,
+        d.salesorderdetailid AS sales_order_detail_id,
+        h.orderdate AS order_date,
+        h.modifieddate AS modified_date,
+        d.productid AS product_id,
+        p.name AS product_name,
+        h.customerid AS customer_id,
+        COALESCE(st.name, NULLIF(CONCAT(cp.firstname, ' ', cp.lastname), ' '), h.customerid::text) AS customer_name,
+        h.salespersonid AS salesperson_id,
+        COALESCE(NULLIF(CONCAT(sp.firstname, ' ', sp.lastname), ' '), CONCAT('Salesperson ', h.salespersonid::text)) AS salesperson,
+        d.orderqty AS order_qty,
+        d.unitprice AS unit_price,
+        d.unitpricediscount AS unit_price_discount,
+        (d.orderqty * d.unitprice * (1 - d.unitpricediscount)) AS line_total,
+        'Store/Salesperson' AS sales_channel
+      FROM sales.salesorderheader h
+      JOIN sales.salesorderdetail d ON h.salesorderid = d.salesorderid
+      LEFT JOIN production.product p ON d.productid = p.productid
+      LEFT JOIN sales.customer c ON h.customerid = c.customerid
+      LEFT JOIN sales.store st ON c.storeid = st.businessentityid
+      LEFT JOIN person.person cp ON c.personid = cp.businessentityid
+      LEFT JOIN person.person sp ON h.salespersonid = sp.businessentityid
+      WHERE h.salespersonid IS NOT NULL
+
+  product:
+    description: Product master dimension from OLTP.
+    mode: full
+    query: |
+      SELECT
+        productid AS product_id,
+        name AS product_name,
+        productnumber AS product_number,
+        color AS color,
+        standardcost AS standard_cost,
+        listprice AS list_price,
+        sellstartdate AS sell_start_date
+      FROM production.product

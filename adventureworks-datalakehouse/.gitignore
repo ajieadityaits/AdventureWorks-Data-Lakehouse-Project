@@ -1,0 +1,91 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Python virtual environment
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Logs
+*.log
+logs/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# VS Code / editor files
+.vscode/
+.idea/
+
+# Data lake folders
+lake/bronze/
+lake/silver/
+lake/gold/
+
+# Raw / processed data
+data/
+raw/
+processed/
+output/
+outputs/
+
+# Dataset files
+*.csv
+*.tsv
+*.xlsx
+*.xls
+*.json
+*.parquet
+*.orc
+*.avro
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+
+# DuckDB warehouse
+warehouse/*.duckdb
+warehouse/*.wal
+
+# Power BI files
+*.pbix
+*.pbit
+
+# Reports / generated documents
+*.pdf
+*.docx
+*.pptx
+
+# Screenshots / exported images
+screenshots/
+*.png
+*.jpg
+*.jpeg
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Build / cache
+.cache/
+dist/
+build/
+
+# Metadata / watermark files
+*_metadata.*
+*watermark*
